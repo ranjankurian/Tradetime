@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>Market clock</title>
-<meta name="claude:search" content="A live trading clock for the London Stock Exchange, New York Stock Exchange and India's NSE/BSE, shown in your own time zone or Madrid time. It shows which markets are open, countdowns to the next open or close, a day timeline with session overlaps, pre-market and after-hours sessions and live Nifty 50 and Nasdaq Composite prices shown green or red for the day. It accounts for holidays and early closes. Also known as a market hours dashboard or stock exchange world clock.">
+<meta name="claude:search" content="A live trading clock for the London Stock Exchange, New York Stock Exchange and India's NSE/BSE, shown in your own time zone or Madrid time. It shows which markets are open, countdowns to the next open or close, a day timeline with session overlaps, pre-market and after-hours sessions a highlight of upcoming holidays and early closes, and live Nifty 50 and Nasdaq Composite prices shown green or red for the day. It accounts for holidays and early closes. Also known as a market hours dashboard or stock exchange world clock.">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,6 +70,13 @@ p{margin:0}
 .meta{color:var(--mute);font-size:14px}
 button{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer;font-weight:500}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hols{margin-top:20px;border-radius:16px;padding:16px 20px;background:light-dark(#fff6e0,#2a2312);border:1px solid light-dark(#f1d48a,#5a4718)}
+.hols h2{font-family:Inter,system-ui,sans-serif;font-size:15px;font-weight:700;margin:0 0 10px;color:light-dark(#7a5300,#f3c55b)}
+.hols ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.hols li{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.35;border:1px solid light-dark(#f1d48a,#5a4718)}
+.hols li b{font-weight:600}.hols li small{display:block;color:var(--mute);font-size:13px}
+.hols li.soon{border-color:light-dark(#d99a00,#f3c55b);box-shadow:inset 3px 0 0 light-dark(#d99a00,#f3c55b)}
+.hols p{color:var(--mute);font-size:14px}
 /* prices */
 :root{--up:light-dark(#0a7d3b,#3ddc84);--dn:light-dark(#c62828,#ff6b6b)}
 .px{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:4px 0 2px;padding:10px 12px;border-radius:10px;background:var(--panel)}
@@ -105,6 +112,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
       <span><i style="border:2px dashed var(--acc)"></i>London and New York both open</span>
     </div>
   </section>
+
+  <section class="hols" id="hols" aria-label="Upcoming holidays and early closes"></section>
 
   <div class="cards" id="cards"></div>
 </div></header>
@@ -248,15 +257,35 @@ function pxHtml(q){
   const sg=up?'+':'−';
   return`<div class="px ${up?'up':'dn'}" title="Previous close ${nf.format(d.prev)}"><span class="n">${q.name}</span><span class="v">${nf.format(d.price)}</span><span class="c">${up?'▲':'▼'} ${sg}${nf.format(Math.abs(ch))} (${sg}${Math.abs(pc).toFixed(2)}%)</span></div>`;
 }
+// Netlify function first; then sources the browser may be able to read directly.
+const num=v=>v==null?NaN:typeof v==='number'?v:parseFloat(String(v).replace(/[,%+]/g,''));
+const QSRC=[
+  async()=>{const r=await fetch('/.netlify/functions/quotes',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();const o={};for(const k of['^NSEI','^IXIC'])if(j[k])o[k]=j[k];return o},
+  async()=>{const r=await fetch('https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=.NSEI%7C.IXIC&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json');const j=await r.json();let l=j.FormattedQuoteResult.FormattedQuote;if(!Array.isArray(l))l=[l];const o={};for(const q of l)o[q.symbol==='.NSEI'?'^NSEI':q.symbol==='.IXIC'?'^IXIC':q.symbol]={price:num(q.last),prev:num(q.previous_day_closing)};return o},
+  async()=>{const o={};await Promise.all(['^NSEI','^IXIC'].map(async s=>{try{const r=await fetch('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(s)+'?range=1d&interval=5m');const m=(await r.json()).chart.result[0].meta;o[s]={price:m.regularMarketPrice,prev:m.chartPreviousClose??m.previousClose}}catch(e){}}));return o}
+];
+let qi=0;
 async function loadQ(){
-  try{
-    const r=await fetch('/.netlify/functions/quotes',{cache:'no-store'});
-    if(!r.ok)throw new Error(r.status);
-    const j=await r.json();
-    for(const k in j)if(j[k]&&isFinite(j[k].price)&&isFinite(j[k].prev))Q[k]=j[k];
-    qState='ok';
-  }catch(e){qState='err'}
+  const need=()=>['^NSEI','^IXIC'].filter(k=>!fresh[k]);const fresh={};
+  for(let n=0;n<QSRC.length&&need().length;n++){const i=(qi+n)%QSRC.length;
+    try{const j=await QSRC[i]();let got=0;for(const k in j){const d=j[k];if(d&&isFinite(d.price)&&isFinite(d.prev)&&!fresh[k]){fresh[k]=Q[k]={price:+d.price,prev:+d.prev};got++}}if(got)qi=i}catch(e){}}
+  qState=Object.keys(Q).length?'ok':'err';
   cards(Date.now());
+}
+
+// holidays and early closes in the next 30 days, by each market's own date
+function hols(now){
+  const td=dstr(now,MAD),g={};
+  const dd=ds=>Math.round((Date.parse(ds)-Date.parse(td))/864e5);
+  for(const m of M){const ld=dstr(now,m.tz);
+    for(let i=0;i<=30;i++){const ds=addDays(ld,i);if(wd(ds)===0||wd(ds)===6)continue;
+      let txt=null;
+      if(m.hol[ds])txt='Closed · '+m.hol[ds];
+      else if(m.ec[ds])txt='Early close '+hm(zt(ds,m.ec[ds],m.tz),MAD)+' '+BN;
+      if(txt){const k=ds+'|'+txt;(g[k]||(g[k]={ds,txt,ms:[]})).ms.push(m.name)}}}
+  const ev=Object.values(g).sort((a,b)=>a.ds<b.ds?-1:a.ds>b.ds?1:0);
+  const when=i=>i<=0?'Today':i===1?'Tomorrow':'In '+i+' days';
+  $('hols').innerHTML='<h2>Upcoming holidays and early closes · next 30 days</h2>'+(ev.length?'<ul>'+ev.map(e=>{const i=dd(e.ds);return`<li class="${i<=7?'soon':''}"><b>${e.ms.join(', ')}</b> · ${pretty(e.ds)}<br>${e.txt}<small>${when(i)}</small></li>`}).join('')+'</ul>':'<p>No holidays or early closes in the next 30 days.</p>');
 }
 
 function tick(){
@@ -266,7 +295,7 @@ function tick(){
   $('madD').textContent=BN+' · '+pretty(dstr(now,MAD));
   headline(now);cards(now);
 }
-function slow(){timeline(Date.now())}
+function slow(){const now=Date.now();timeline(now);hols(now)}
 
 const ro=new ResizeObserver(()=>timeline(Date.now()));ro.observe($('grid'));
 
