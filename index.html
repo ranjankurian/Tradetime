@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Market clock</title>
+<meta name="claude:search" content="A live trading clock for the London Stock Exchange, New York Stock Exchange and India's NSE/BSE, shown in your own time zone or Madrid time. It shows which markets are open, countdowns to the next open or close, a day timeline with session overlaps, pre-market and after-hours sessions, and a week-ahead schedule with holidays and early closes. Also known as a market hours dashboard or stock exchange world clock.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5d6069,#9a9caf);
+--line:light-dark(#e3e4e8,#262838);--panel:light-dark(#f4f5f7,#151726);
+--acc:light-dark(#1d2bd8,#7d87ff);--acc2:light-dark(#c9cdf7,#2e3480);--accbg:light-dark(#eef0ff,#1a1d3d);
+--off:light-dark(#d6d8de,#2a2c3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-feature-settings:"tnum"}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+p{margin:0}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 32px}
+.sub{color:var(--mute);font-size:17px;margin-top:12px;max-width:60ch}
+.mad{text-align:end}
+.mad b{display:block;font-size:clamp(40px,6vw,64px);font-weight:600;letter-spacing:-.02em;line-height:1}
+.mad span{color:var(--mute);font-size:15px}
+.seg2{display:inline-flex;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg2[hidden]{display:none}
+.seg2 button{border:0;min-height:38px;padding:6px 12px;background:transparent;font-size:15px}
+.seg2 button[aria-pressed=true]{background:var(--acc);color:#fff}
+/* timeline */
+.tl{margin-top:clamp(24px,4vw,40px);background:var(--panel);border-radius:16px;padding:20px clamp(12px,2.5vw,28px) 16px}
+.tlh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);margin-bottom:14px}
+.tlh strong{color:var(--ink);font-weight:600}
+.grid{position:relative}
+.row{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:12px;height:46px}
+.row>span{font-weight:600;font-size:15px}
+.row>span small{display:block;font-weight:400;color:var(--mute);font-size:13px;line-height:1.2}
+.track{position:relative;height:28px;border-radius:6px;background:var(--off)}
+.seg{position:absolute;top:0;bottom:0;border-radius:6px}
+.seg.open{background:var(--acc)}
+.seg.pre,.seg.post{background:var(--acc2)}
+.seg.ov{background:transparent;border:2px dashed var(--acc);top:-6px;bottom:-6px;border-radius:9px}
+.track em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:13px;color:var(--mute)}
+.axis{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;margin-top:6px}
+.ticks{position:relative;height:18px;font-size:13px;color:var(--mute)}
+.ticks i{position:absolute;transform:translateX(-50%);font-style:normal}
+.ticks i:first-child{transform:none}.ticks i:last-child{transform:translateX(-100%)}
+.now{position:absolute;top:-8px;bottom:-4px;width:2px;background:var(--ink);pointer-events:none}
+.now::before{content:attr(data-t);position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;background:var(--ink);color:var(--bg);padding:0 6px;border-radius:4px;white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:14px}
+.key i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:baseline}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:6px}
+.card.is-open{background:var(--accbg);border-color:transparent}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ch b{font-size:18px}.ch span{color:var(--mute);font-size:14px}
+.clk{font-size:44px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.clk small{font-size:20px;color:var(--mute);font-weight:500}
+.pill{align-self:flex-start;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--off);color:var(--ink)}
+.pill.open{background:var(--acc);color:#fff}
+.pill.pre,.pill.post{background:var(--acc2);color:var(--ink)}
+.cd{font-size:16px;font-weight:500}
+.meta{color:var(--mute);font-size:14px}
+/* week */
+.wk{border-top:1px solid var(--line)}
+.wkh{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px 24px;margin-bottom:16px}
+.wkh p{color:var(--mute)}
+label{font-size:14px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input[type=date],button{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px}
+button{cursor:pointer;font-weight:500}
+input:focus-visible,button:focus-visible,tr:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ctl{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:start;font-weight:600;font-size:14px;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--panel)}
+tr.sel{background:var(--accbg)}
+td.d{font-weight:600;white-space:nowrap}
+td small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}
+td.d small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.x{color:var(--mute)}
+.ec{color:var(--acc);font-weight:600}
+.note{color:var(--mute);font-size:13px;margin-top:16px;max-width:80ch}
+@media(max-width:600px){.row,.axis{grid-template-columns:64px minmax(0,1fr);gap:8px}.mad{text-align:start}td,th{padding:8px 6px;font-size:13px}.clk{font-size:38px}}
+@media(prefers-reduced-motion:no-preference){.seg,.now{transition:left .4s,width .4s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1 id="hl">Markets</h1>
+      <p class="sub" id="sub">Live status for London, New York and India.</p>
+    </div>
+    <div class="mad"><b id="madT">--:--</b><span id="madD"></span><div class="seg2" id="bsw" role="group" aria-label="Show times in"></div></div>
+  </div>
+
+  <section class="tl" aria-label="Trading day timeline">
+    <div class="tlh"><span>Trading day in <strong class="bn">your</strong> time · <span id="tlDate"></span></span><span id="ovTxt"></span></div>
+    <div class="grid" id="grid"></div>
+    <div class="axis"><span></span><div class="ticks" id="ticks"></div></div>
+    <div class="key">
+      <span><i style="background:var(--acc)"></i>Main session</span>
+      <span><i style="background:var(--acc2)"></i>Pre-market, auctions and after hours</span>
+      <span><i style="border:2px dashed var(--acc)"></i>London and New York both open</span>
+    </div>
+  </section>
+
+  <div class="cards" id="cards"></div>
+</div></header>
+
+<section class="band wk"><div class="wrap">
+  <div class="wkh">
+    <div>
+      <h2>Week ahead</h2>
+      <p>Main session, with pre-market and after hours below it, in <span class="bn"></span> time. Tap a day to see it on the timeline.</p>
+    </div>
+    <div class="ctl">
+      <label for="start">Starting
+        <input type="date" id="start">
+      </label>
+      <button id="today" type="button">Today</button>
+    </div>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Day</th><th>London</th><th>New York</th><th>India</th></tr></thead>
+    <tbody id="wkb"></tbody>
+  </table></div>
+  <p class="note">Times follow each city's daylight saving rules, so the gap between cities shifts by an hour for a few weeks in March and around late October when the US and Europe change clocks on different dates. Holidays and early closes are loaded through 2027. NYSE dates are from the exchange's published calendar; India's 2027 holidays are tentative until NSE publishes its circular, and are marked as such. Extended hours shown for New York are NYSE Arca's 04:00 to 20:00 ET.</p>
+</div></section>
+
+<script>
+{
+const HOME='Europe/Madrid';let HERE='UTC';try{HERE=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){}
+let MAD=HERE;try{const b=localStorage.getItem('mc-base');if(b==='madrid')MAD=HOME}catch(e){}
+const ZA={Calcutta:'Kolkata',Kiev:'Kyiv',Saigon:'Ho Chi Minh',Katmandu:'Kathmandu',Rangoon:'Yangon'};
+const zname=tz=>{if(tz===HOME)return'Madrid';const n=(tz.split('/').pop()||tz).replace(/_/g,' ');return ZA[n]||n};
+let BN=zname(MAD);
+const M=[
+ {id:'lse',name:'London',ex:'LSE',tz:'Europe/London',
+  s:[['pre','07:50','08:00','Opening auction'],['open','08:00','16:30','Continuous trading'],['post','16:30','16:35','Closing auction']],
+  early:e=>[['pre','07:50','08:00','Opening auction'],['open','08:00',e,'Continuous trading'],['post',e,addMin(e,5),'Closing auction']],
+  hol:{'2026-12-25':'Christmas','2026-12-28':'Boxing Day','2027-01-01':"New Year's Day",'2027-03-26':'Good Friday','2027-03-29':'Easter Monday','2027-05-03':'Early May bank holiday','2027-05-31':'Spring bank holiday','2027-08-30':'Summer bank holiday','2027-12-27':'Christmas','2027-12-28':'Boxing Day'},
+  ec:{'2026-12-24':'12:30','2026-12-31':'12:30','2027-12-24':'12:30','2027-12-31':'12:30'}},
+ {id:'nyse',name:'New York',ex:'NYSE',tz:'America/New_York',
+  s:[['pre','04:00','09:30','Pre-market'],['open','09:30','16:00','Core session'],['post','16:00','20:00','After hours']],
+  early:e=>[['pre','04:00','09:30','Pre-market'],['open','09:30',e,'Core session'],['post',e,'17:00','After hours']],
+  hol:{'2026-12-25':'Christmas','2027-01-01':"New Year's Day",'2027-01-18':'Martin Luther King Jr. Day','2027-02-15':"Washington's Birthday",'2027-03-26':'Good Friday','2027-05-31':'Memorial Day','2027-06-18':'Juneteenth','2027-07-05':'Independence Day','2027-09-06':'Labor Day','2027-11-25':'Thanksgiving','2027-12-24':'Christmas'},
+  ec:{'2026-12-24':'13:00','2027-11-26':'13:00'}},
+ {id:'nse',name:'India',ex:'NSE · BSE',tz:'Asia/Kolkata',
+  s:[['pre','09:00','09:15','Pre-open'],['open','09:15','15:30','Normal market'],['post','15:40','16:00','Post-close']],
+  early:null,
+  hol:{'2026-12-25':'Christmas','2027-01-26':'Republic Day','2027-03-10':'Id-ul-Fitr (tentative)','2027-03-22':'Holi (tentative)','2027-03-26':'Good Friday (tentative)','2027-04-14':'Ambedkar Jayanti (tentative)','2027-04-15':'Ram Navami (tentative)','2027-04-19':'Mahavir Jayanti (tentative)','2027-05-17':'Bakri Id (tentative)','2027-06-16':'Muharram (tentative)','2027-10-29':'Diwali (tentative)'},
+  ec:{}}
+];
+function addMin(hm,n){const[h,m]=hm.split(':').map(Number);const t=h*60+m+n;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+const fcache={};
+function parts(t,tz){const f=fcache[tz]||(fcache[tz]=new Intl.DateTimeFormat('en-GB',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}));const o={};for(const p of f.formatToParts(new Date(t)))o[p.type]=p.value;return o}
+function off(tz,t){const p=parts(t,tz);return Date.UTC(+p.year,p.month-1,+p.day,+p.hour,+p.minute,+p.second)-Math.floor(t/1000)*1000}
+function zt(ds,hm,tz){const[y,mo,d]=ds.split('-').map(Number);const[h,mi]=hm.split(':').map(Number);const g=Date.UTC(y,mo-1,d,h,mi);let t=g-off(tz,g);t=g-off(tz,t);return t}
+function dstr(t,tz){const p=parts(t,tz);return p.year+'-'+p.month+'-'+p.day}
+function hm(t,tz){const p=parts(t,tz);return p.hour+':'+p.minute}
+function addDays(ds,n){const[y,m,d]=ds.split('-').map(Number);return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10)}
+function wd(ds){const[y,m,d]=ds.split('-').map(Number);return new Date(Date.UTC(y,m-1,d)).getUTCDay()}
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function pretty(ds){const[y,m,d]=ds.split('-').map(Number);return DN[wd(ds)]+' '+d+' '+MN[m-1]}
+function dur(ms){const m=Math.max(0,Math.round(ms/60000));const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;return d?d+'d '+h+'h':h?h+'h '+String(mm).padStart(2,'0')+'m':mm+'m'}
+
+// sessions of market m on its local date ds
+function day(m,ds){
+  const w=wd(ds);
+  if(w===0||w===6)return{closed:'Weekend'};
+  if(m.hol[ds])return{closed:m.hol[ds]};
+  const e=m.ec[ds];const list=(e&&m.early?m.early(e):m.s).map(([k,a,b,l])=>({k,l,s:zt(ds,a,m.tz),e:zt(ds,b,m.tz)}));
+  return{list,early:!!e};
+}
+function status(m,now){
+  const ld=dstr(now,m.tz);const today=day(m,ld);
+  let cur=null;
+  if(today.list)cur=today.list.find(x=>x.s<=now&&now<x.e);
+  let next=null;
+  for(let i=0;i<15&&!next;i++){const d=day(m,addDays(ld,i));if(d.list){const o=d.list.find(x=>x.k==='open');if(o.s>now)next=o}}
+  const open=today.list&&today.list.find(x=>x.k==='open');
+  return{cur,next,open,today};
+}
+
+const $=id=>document.getElementById(id);
+let sel=null,wkStart=null;
+try{wkStart=localStorage.getItem('mc-start')}catch(e){}
+
+function cards(now){
+  $('cards').innerHTML=M.map(m=>{
+    const st=status(m,now),p=parts(now,m.tz);
+    const phase=st.cur?st.cur.k:'closed';
+    const pill=st.cur?(phase==='open'?'Open':st.cur.l):(st.today.closed&&st.today.closed!=='Weekend'?'Closed · '+st.today.closed:'Closed');
+    let cd;
+    if(phase==='open')cd='Closes in '+dur(st.cur.e-now)+' · '+hm(st.cur.e,MAD)+' '+BN;
+    else if(st.next)cd='Opens in '+dur(st.next.s-now)+' · '+(dstr(st.next.s,MAD)===dstr(now,MAD)?'':pretty(dstr(st.next.s,MAD))+' ')+hm(st.next.s,MAD)+' '+BN;
+    else cd='';
+    const diff=(off(m.tz,now)-off(MAD,now))/3600000;
+    const ds=(diff>0?'+':diff<0?'−':'±')+(Math.abs(diff)%1?Math.abs(diff).toFixed(1):Math.abs(diff))+'h vs '+BN;
+    const hrs=st.open?'Main session '+hm(st.open.s,MAD)+'–'+hm(st.open.e,MAD)+' '+BN+(st.today.early?' (early close)':''):'No session today';
+    const ext=st.today.list?st.today.list.filter(x=>x.k!=='open').map(x=>x.l+' '+hm(x.s,MAD)+'–'+hm(x.e,MAD)):[];
+    return `<article class="card${phase==='open'?' is-open':''}">
+      <div class="ch"><b>${m.name}</b><span>${m.ex}</span></div>
+      <div class="clk">${p.hour}:${p.minute}<small>:${p.second}</small></div>
+      <span class="pill ${phase}">${pill}</span>
+      <div class="cd">${cd}</div>
+      <div class="meta">${hrs}</div>
+      ${ext.map(t=>`<div class="meta">${t}</div>`).join('')}
+      <div class="meta">${ds}</div>
+    </article>`}).join('');
+}
+
+let H0=3,H1=27;
+function pct(t,ds){const base=zt(ds,'00:00',MAD);const h=(t-base)/3600000;return Math.min(100,Math.max(0,(h-H0)/(H1-H0)*100))}
+function timeline(now){
+  const ds=sel||dstr(now,MAD);
+  {const b0=zt(ds,'00:00',MAD);let lo=1e9,hi=-1e9;for(const m of M){const d=day(m,ds);if(d.list)for(const x of d.list){lo=Math.min(lo,(x.s-b0)/36e5);hi=Math.max(hi,(x.e-b0)/36e5)}}
+   if(ds===dstr(now,MAD)){const n=(now-b0)/36e5;lo=Math.min(lo,n);hi=Math.max(hi,n)}
+   if(lo>hi){lo=0;hi=24}H0=Math.floor(lo-.5);H1=Math.ceil(hi+.5);if((H1-H0)%4)H1+=4-(H1-H0)%4}
+  document.querySelectorAll('.bn').forEach(x=>x.textContent=BN);
+  $('tlDate').textContent=pretty(ds)+(ds===dstr(now,MAD)?' (today)':'');
+  let lseOpen=null,nyOpen=null;
+  $('grid').innerHTML=M.map(m=>{
+    const d=day(m,ds);
+    let inner;
+    if(d.closed)inner=`<em>Closed · ${d.closed}</em>`;
+    else{
+      inner=d.list.map(x=>{const a=pct(x.s,ds),b=pct(x.e,ds);return b>a?`<div class="seg ${x.k}" style="left:${a}%;width:${b-a}%" title="${x.l} ${hm(x.s,MAD)}–${hm(x.e,MAD)} ${BN}"></div>`:''}).join('');
+      const o=d.list.find(x=>x.k==='open');if(m.id==='lse')lseOpen=o;if(m.id==='nyse')nyOpen=o;
+    }
+    return `<div class="row"><span>${m.name}<small>${m.ex}</small></span><div class="track" data-m="${m.id}">${inner}</div></div>`}).join('');
+  let ov='';
+  if(lseOpen&&nyOpen){const a=Math.max(lseOpen.s,nyOpen.s),b=Math.min(lseOpen.e,nyOpen.e);
+    if(b>a){ov='London + New York overlap '+hm(a,MAD)+'–'+hm(b,MAD)+' ('+dur(b-a)+')';
+      for(const id of['lse','nyse'])document.querySelector(`.track[data-m=${id}]`).insertAdjacentHTML('beforeend',`<div class="seg ov" style="left:${pct(a,ds)}%;width:${pct(b,ds)-pct(a,ds)}%"></div>`)}}
+  $('ovTxt').textContent=ov;
+  const tk=[];for(let h=H0;h<=H1;h+=4)tk.push(`<i style="left:${(h-H0)/(H1-H0)*100}%">${String((h%24+24)%24).padStart(2,'0')}:00</i>`);
+  $('ticks').innerHTML=tk.join('');
+  if(ds===dstr(now,MAD)){const x=pct(now,ds);if(x>0&&x<100){const g=$('grid');g.insertAdjacentHTML('beforeend',`<div class="now" data-t="${hm(now,MAD)}"></div>`);
+    const tr=g.querySelector('.track');const n=g.querySelector('.now');n.style.left=`calc(${tr.offsetLeft}px + ${x/100}*${tr.offsetWidth}px - 1px)`}}
+}
+
+function headline(now){
+  const S=M.map(m=>({m,st:status(m,now)}));
+  const op=S.filter(x=>x.st.cur&&x.st.cur.k==='open').map(x=>x.m.name);
+  $('hl').textContent=op.length===3?'All three markets are open':op.length===2?op.join(' and ')+' are both open':op.length===1?op[0]+' is open':'All three markets are closed';
+  const ev=[];
+  for(const{m,st}of S){
+    if(st.cur&&st.cur.k==='open')ev.push({t:st.cur.e,txt:m.name+' closes'});
+    else if(st.next)ev.push({t:st.next.s,txt:m.name+' opens'});
+  }
+  ev.sort((a,b)=>a.t-b.t);
+  const e=ev[0];
+  $('sub').textContent=e?`Next: ${e.txt} in ${dur(e.t-now)}, at ${hm(e.t,MAD)} ${BN}${dstr(e.t,MAD)!==dstr(now,MAD)?' on '+pretty(dstr(e.t,MAD)):''}.`:'';
+}
+
+function week(now){
+  const td=dstr(now,MAD);const s=wkStart||td;
+  $('start').value=s;
+  const rows=[];
+  for(let i=0;i<7;i++){const ds=addDays(s,i);
+    const cells=M.map(m=>{const d=day(m,ds);
+      if(d.closed)return`<td class="x">${d.closed==='Weekend'?'Closed':'Closed · '+d.closed}</td>`;
+      const o=d.list.find(x=>x.k==='open');
+      const pr=d.list.find(x=>x.k==='pre'),po=d.list.find(x=>x.k==='post');
+      return`<td>${hm(o.s,MAD)}–${hm(o.e,MAD)}${d.early?' <span class="ec">early close</span>':''}<small>Pre ${hm(pr.s,MAD)}–${hm(pr.e,MAD)}<br>After ${hm(po.s,MAD)}–${hm(po.e,MAD)}</small></td>`}).join('');
+    rows.push(`<tr data-d="${ds}" tabindex="0" class="${ds===(sel||td)?'sel':''}"><td class="d">${pretty(ds)}${ds===td?'<small>Today</small>':''}</td>${cells}</tr>`)}
+  $('wkb').innerHTML=rows.join('');
+}
+
+function tick(){
+  const now=Date.now();
+  const p=parts(now,MAD);
+  $('madT').textContent=p.hour+':'+p.minute;
+  $('madD').textContent=BN+' · '+pretty(dstr(now,MAD));
+  headline(now);cards(now);
+}
+function slow(){const now=Date.now();timeline(now);week(now)}
+
+$('wkb').addEventListener('click',e=>{const r=e.target.closest('tr[data-d]');if(!r)return;sel=r.dataset.d===dstr(Date.now(),MAD)?null:r.dataset.d;slow()});
+$('wkb').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const r=e.target.closest('tr[data-d]');if(r){e.preventDefault();r.click()}}});
+$('start').addEventListener('change',e=>{wkStart=e.target.value||null;try{wkStart?localStorage.setItem('mc-start',wkStart):localStorage.removeItem('mc-start')}catch(x){}slow()});
+$('today').addEventListener('click',()=>{wkStart=null;sel=null;try{localStorage.removeItem('mc-start')}catch(x){}slow()});
+const ro=new ResizeObserver(()=>timeline(Date.now()));ro.observe($('grid'));
+
+function sw(){
+  const opts=HERE===HOME?[]:[[HERE,'Here · '+zname(HERE)],[HOME,'Madrid']];
+  $('bsw').hidden=!opts.length;
+  $('bsw').innerHTML=opts.map(([tz,l])=>`<button type="button" data-tz="${tz}" aria-pressed="${tz===MAD}">${l}</button>`).join('');
+}
+$('bsw').addEventListener('click',e=>{const b=e.target.closest('button[data-tz]');if(!b)return;MAD=b.dataset.tz;BN=zname(MAD);sel=null;try{localStorage.setItem('mc-base',MAD===HOME?'madrid':'here')}catch(x){}sw();tick();slow()});
+sw();tick();slow();
+setInterval(tick,1000);
+setInterval(slow,30000);
+}
+</script>
+</body>
+</html>
