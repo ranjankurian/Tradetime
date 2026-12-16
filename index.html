@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>Market clock</title>
-<meta name="claude:search" content="A live trading clock for the London Stock Exchange, New York Stock Exchange and India's NSE/BSE, shown in your own time zone or Madrid time. It shows which markets are open, countdowns to the next open or close, a day timeline with session overlaps, pre-market and after-hours sessions a highlight of upcoming holidays and early closes, and live Nifty 50 and Nasdaq Composite prices shown green or red for the day. It accounts for holidays and early closes. Also known as a market hours dashboard or stock exchange world clock.">
+<meta name="claude:search" content="A live trading clock for the London Stock Exchange, New York Stock Exchange and India's NSE/BSE, shown in your own time zone or Madrid time. It shows which markets are open, countdowns to the next open or close, a day timeline with session overlaps, pre-market and after-hours sessions a holiday calendar for this month and next, and live Nifty 50 and Nasdaq Composite prices shown green or red for the day. It accounts for holidays and early closes. Also known as a market hours dashboard or stock exchange world clock.">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,13 +70,29 @@ p{margin:0}
 .meta{color:var(--mute);font-size:14px}
 button{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer;font-weight:500}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.hols{margin-top:20px;border-radius:16px;padding:16px 20px;background:light-dark(#fff6e0,#2a2312);border:1px solid light-dark(#f1d48a,#5a4718)}
-.hols h2{font-family:Inter,system-ui,sans-serif;font-size:15px;font-weight:700;margin:0 0 10px;color:light-dark(#7a5300,#f3c55b)}
-.hols ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.hols li{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.35;border:1px solid light-dark(#f1d48a,#5a4718)}
-.hols li b{font-weight:600}.hols li small{display:block;color:var(--mute);font-size:13px}
-.hols li.soon{border-color:light-dark(#d99a00,#f3c55b);box-shadow:inset 3px 0 0 light-dark(#d99a00,#f3c55b)}
-.hols p{color:var(--mute);font-size:14px}
+/* holiday calendar */
+:root{--c-ny:light-dark(#1d4ed8,#6b9bff);--c-in:light-dark(#d9480f,#ff9b54);--c-ld:light-dark(#7c3aed,#b794ff)}
+.calb{border-top:1px solid var(--line)}
+.calsub{color:var(--mute);margin-bottom:12px}
+.calkey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-bottom:18px}
+.calkey span{display:inline-flex;align-items:center;gap:6px}
+.calkey i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.cals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.mon{border:1px solid var(--line);border-radius:16px;padding:16px}
+.mon h3{margin:0 0 10px;font-size:17px;font-weight:600}
+.mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mg .wh{font-size:12px;color:var(--mute);text-align:center;padding-bottom:2px}
+.dc{min-height:64px;border-radius:8px;padding:4px 5px;background:var(--panel);display:flex;flex-direction:column;gap:3px;font-size:12px}
+.dc.we{background:transparent;color:var(--mute)}
+.dc.pad{background:transparent}
+.dc.td{outline:2px solid var(--ink);outline-offset:-2px}
+.dc .dn{font-weight:600;font-size:13px}
+.ev{display:block;border-radius:4px;padding:1px 4px;font-size:11px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:light-dark(#fff,#0d0e18)}
+.ev.ec{background:transparent!important;border:1.5px solid;color:var(--ink)}
+.upl{margin:14px 0 0;padding:0;list-style:none;font-size:14px;display:grid;gap:6px}
+.upl li{display:flex;gap:8px;align-items:baseline}
+.upl i{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.upl small{color:var(--mute)}
 /* prices */
 :root{--up:light-dark(#0a7d3b,#3ddc84);--dn:light-dark(#c62828,#ff6b6b)}
 .px{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:4px 0 2px;padding:10px 12px;border-radius:10px;background:var(--panel)}
@@ -97,7 +113,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <div class="top">
     <div>
       <h1 id="hl">Markets</h1>
-      <p class="sub" id="sub">Live status for London, New York and India.</p>
+      <p class="sub" id="sub">Live status for New York, India and London.</p>
     </div>
     <div class="mad"><b id="madT">--:--</b><span id="madD"></span><div class="seg2" id="bsw" role="group" aria-label="Show times in"></div></div>
   </div>
@@ -113,10 +129,15 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     </div>
   </section>
 
-  <section class="hols" id="hols" aria-label="Upcoming holidays and early closes"></section>
-
   <div class="cards" id="cards"></div>
 </div></header>
+
+<section class="band calb"><div class="wrap">
+  <h2>Holiday calendar</h2>
+  <p class="calsub">Exchange holidays and early closes. A filled tag means the market is closed that day, an outlined tag means it closes early.</p>
+  <div class="calkey" id="calkey"></div>
+  <div class="cals" id="hols"></div>
+</div></section>
 
 
 <script>
@@ -127,21 +148,21 @@ const ZA={Calcutta:'Kolkata',Kiev:'Kyiv',Saigon:'Ho Chi Minh',Katmandu:'Kathmand
 const zname=tz=>{if(tz===HOME)return'Madrid';const n=(tz.split('/').pop()||tz).replace(/_/g,' ');return ZA[n]||n};
 let BN=zname(MAD);
 const M=[
- {id:'lse',name:'London',ex:'LSE',tz:'Europe/London',
-  s:[['pre','07:50','08:00','Opening auction'],['open','08:00','16:30','Continuous trading'],['post','16:30','16:35','Closing auction']],
-  early:e=>[['pre','07:50','08:00','Opening auction'],['open','08:00',e,'Continuous trading'],['post',e,addMin(e,5),'Closing auction']],
-  hol:{'2026-12-25':'Christmas','2026-12-28':'Boxing Day','2027-01-01':"New Year's Day",'2027-03-26':'Good Friday','2027-03-29':'Easter Monday','2027-05-03':'Early May bank holiday','2027-05-31':'Spring bank holiday','2027-08-30':'Summer bank holiday','2027-12-27':'Christmas','2027-12-28':'Boxing Day'},
-  ec:{'2026-12-24':'12:30','2026-12-31':'12:30','2027-12-24':'12:30','2027-12-31':'12:30'}},
- {id:'nyse',name:'New York',ex:'NYSE',q:{sym:'^IXIC',name:'Nasdaq Composite'},tz:'America/New_York',
+ {id:'nyse',name:'New York',col:'var(--c-ny)',ex:'NYSE',q:{sym:'^IXIC',name:'Nasdaq Composite'},tz:'America/New_York',
   s:[['pre','04:00','09:30','Pre-market'],['open','09:30','16:00','Core session'],['post','16:00','20:00','After hours']],
   early:e=>[['pre','04:00','09:30','Pre-market'],['open','09:30',e,'Core session'],['post',e,'17:00','After hours']],
   hol:{'2026-12-25':'Christmas','2027-01-01':"New Year's Day",'2027-01-18':'Martin Luther King Jr. Day','2027-02-15':"Washington's Birthday",'2027-03-26':'Good Friday','2027-05-31':'Memorial Day','2027-06-18':'Juneteenth','2027-07-05':'Independence Day','2027-09-06':'Labor Day','2027-11-25':'Thanksgiving','2027-12-24':'Christmas'},
   ec:{'2026-12-24':'13:00','2027-11-26':'13:00'}},
- {id:'nse',name:'India',ex:'NSE · BSE',q:{sym:'^NSEI',name:'Nifty 50'},tz:'Asia/Kolkata',
+ {id:'nse',name:'India',col:'var(--c-in)',ex:'NSE · BSE',q:{sym:'^NSEI',name:'Nifty 50'},tz:'Asia/Kolkata',
   s:[['pre','09:00','09:15','Pre-open'],['open','09:15','15:30','Normal market'],['post','15:40','16:00','Post-close']],
   early:null,
   hol:{'2026-12-25':'Christmas','2027-01-26':'Republic Day','2027-03-10':'Id-ul-Fitr (tentative)','2027-03-22':'Holi (tentative)','2027-03-26':'Good Friday (tentative)','2027-04-14':'Ambedkar Jayanti (tentative)','2027-04-15':'Ram Navami (tentative)','2027-04-19':'Mahavir Jayanti (tentative)','2027-05-17':'Bakri Id (tentative)','2027-06-16':'Muharram (tentative)','2027-10-29':'Diwali (tentative)'},
-  ec:{}}
+  ec:{}},
+ {id:'lse',name:'London',col:'var(--c-ld)',ex:'LSE',tz:'Europe/London',
+  s:[['pre','07:50','08:00','Opening auction'],['open','08:00','16:30','Continuous trading'],['post','16:30','16:35','Closing auction']],
+  early:e=>[['pre','07:50','08:00','Opening auction'],['open','08:00',e,'Continuous trading'],['post',e,addMin(e,5),'Closing auction']],
+  hol:{'2026-12-25':'Christmas','2026-12-28':'Boxing Day','2027-01-01':"New Year's Day",'2027-03-26':'Good Friday','2027-03-29':'Easter Monday','2027-05-03':'Early May bank holiday','2027-05-31':'Spring bank holiday','2027-08-30':'Summer bank holiday','2027-12-27':'Christmas','2027-12-28':'Boxing Day'},
+  ec:{'2026-12-24':'12:30','2026-12-31':'12:30','2027-12-24':'12:30','2027-12-31':'12:30'}}
 ];
 function addMin(hm,n){const[h,m]=hm.split(':').map(Number);const t=h*60+m+n;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
 const fcache={};
@@ -275,17 +296,25 @@ async function loadQ(){
 
 // holidays and early closes in the next 30 days, by each market's own date
 function hols(now){
-  const td=dstr(now,MAD),g={};
-  const dd=ds=>Math.round((Date.parse(ds)-Date.parse(td))/864e5);
-  for(const m of M){const ld=dstr(now,m.tz);
-    for(let i=0;i<=30;i++){const ds=addDays(ld,i);if(wd(ds)===0||wd(ds)===6)continue;
-      let txt=null;
-      if(m.hol[ds])txt='Closed · '+m.hol[ds];
-      else if(m.ec[ds])txt='Early close '+hm(zt(ds,m.ec[ds],m.tz),MAD)+' '+BN;
-      if(txt){const k=ds+'|'+txt;(g[k]||(g[k]={ds,txt,ms:[]})).ms.push(m.name)}}}
-  const ev=Object.values(g).sort((a,b)=>a.ds<b.ds?-1:a.ds>b.ds?1:0);
-  const when=i=>i<=0?'Today':i===1?'Tomorrow':'In '+i+' days';
-  $('hols').innerHTML='<h2>Upcoming holidays and early closes · next 30 days</h2>'+(ev.length?'<ul>'+ev.map(e=>{const i=dd(e.ds);return`<li class="${i<=7?'soon':''}"><b>${e.ms.join(', ')}</b> · ${pretty(e.ds)}<br>${e.txt}<small>${when(i)}</small></li>`}).join('')+'</ul>':'<p>No holidays or early closes in the next 30 days.</p>');
+  const td=dstr(now,MAD),[y0,m0]=td.split('-').map(Number);
+  const ev={};// ds -> [{m,txt,ec}]
+  const add=(ds,o)=>(ev[ds]||(ev[ds]=[])).push(o);
+  for(const m of M){for(const ds in m.hol)add(ds,{m,txt:m.hol[ds]});
+    for(const ds in m.ec)add(ds,{m,txt:'Early close '+hm(zt(ds,m.ec[ds],m.tz),MAD)+' '+BN,ec:1})}
+  for(const ds in ev)ev[ds].sort((a,b)=>M.indexOf(a.m)-M.indexOf(b.m));
+  $('calkey').innerHTML=M.map(m=>`<span><i style="background:${m.col}"></i>${m.name} (${m.ex})</span>`).join('')+`<span><i style="border:1.5px solid var(--mute)"></i>Early close</span>`;
+  const out=[];
+  for(let k=0;k<2;k++){const y=y0+Math.floor((m0-1+k)/12),mo=(m0-1+k)%12+1;
+    const first=`${y}-${String(mo).padStart(2,'0')}-01`;const lead=(wd(first)+6)%7;const n=new Date(Date.UTC(y,mo,0)).getUTCDate();
+    const cells=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="wh">${d}</div>`);
+    for(let i=0;i<lead;i++)cells.push('<div class="dc pad"></div>');
+    const list=[];
+    for(let d=1;d<=n;d++){const ds=addDays(first,d-1),w=wd(ds),e=ev[ds]||[];
+      if(w!==0&&w!==6)for(const x of e)list.push({ds,...x});
+      cells.push(`<div class="dc${w===0||w===6?' we':''}${ds===td?' td':''}"><span class="dn">${d}</span>${w===0||w===6?'':e.map(x=>`<span class="ev${x.ec?' ec':''}" style="${x.ec?'border-color':'background'}:${x.m.col}" title="${x.m.name}: ${x.txt}">${x.m.name==='New York'?'NY':x.m.name==='India'?'IN':'LDN'}${x.ec?' early':''}</span>`).join('')}</div>`)}
+    out.push(`<div class="mon"><h3>${['January','February','March','April','May','June','July','August','September','October','November','December'][mo-1]} ${y}</h3><div class="mg">${cells.join('')}</div>`+
+      (list.length?`<ul class="upl">${list.map(x=>`<li${x.ds<td?' style="opacity:.5"':''}><i style="${x.ec?'border:1.5px solid '+x.m.col:'background:'+x.m.col}"></i><span><b>${pretty(x.ds)}</b> · ${x.m.name} · ${x.ec?x.txt:'Closed, '+x.txt}</span></li>`).join('')}</ul>`:'<p class="calsub" style="margin:12px 0 0">No holidays this month.</p>')+'</div>')}
+  $('hols').innerHTML=out.join('');
 }
 
 function tick(){
