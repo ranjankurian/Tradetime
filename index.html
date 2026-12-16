@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>Market clock</title>
-<meta name="claude:search" content="A live trading clock for the London Stock Exchange, New York Stock Exchange and India's NSE/BSE, shown in your own time zone or Madrid time. It shows which markets are open, countdowns to the next open or close, a day timeline with session overlaps, pre-market and after-hours sessions a holiday calendar for this month and next, and live Nifty 50 and Nasdaq Composite prices shown green or red for the day. It accounts for holidays and early closes. Also known as a market hours dashboard or stock exchange world clock.">
+<meta name="claude:search" content="A live trading clock for the London Stock Exchange, New York Stock Exchange and India's NSE/BSE, shown in your own time zone or Madrid time. It shows which markets are open, countdowns to the next open or close, a day timeline, pre-market and after-hours sessions a holiday calendar for this month and next, and live Nifty 50 and Nasdaq Composite prices shown green or red for the day. It accounts for holidays and early closes. Also known as a market hours dashboard or stock exchange world clock.">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,7 +45,6 @@ p{margin:0}
 .seg{position:absolute;top:0;bottom:0;border-radius:6px}
 .seg.open{background:var(--acc)}
 .seg.pre,.seg.post{background:var(--acc2)}
-.seg.ov{background:transparent;border:2px dashed var(--acc);top:-6px;bottom:-6px;border-radius:9px}
 .track em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:13px;color:var(--mute)}
 .axis{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;margin-top:6px}
 .ticks{position:relative;height:18px;font-size:13px;color:var(--mute)}
@@ -119,13 +118,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   </div>
 
   <section class="tl" aria-label="Trading day timeline">
-    <div class="tlh"><span>Trading day in <strong class="bn">your</strong> time · <span id="tlDate"></span></span><span id="ovTxt"></span></div>
+    <div class="tlh"><span>Trading day in <strong class="bn">your</strong> time · <span id="tlDate"></span></span></div>
     <div class="grid" id="grid"></div>
     <div class="axis"><span></span><div class="ticks" id="ticks"></div></div>
     <div class="key">
       <span><i style="background:var(--acc)"></i>Main session</span>
       <span><i style="background:var(--acc2)"></i>Pre-market, auctions and after hours</span>
-      <span><i style="border:2px dashed var(--acc)"></i>London and New York both open</span>
     </div>
   </section>
 
@@ -232,21 +230,14 @@ function timeline(now){
    if(lo>hi){lo=0;hi=24}H0=Math.floor(lo-.5);H1=Math.ceil(hi+.5);if((H1-H0)%4)H1+=4-(H1-H0)%4}
   document.querySelectorAll('.bn').forEach(x=>x.textContent=BN);
   $('tlDate').textContent=pretty(ds)+(ds===dstr(now,MAD)?' (today)':'');
-  let lseOpen=null,nyOpen=null;
   $('grid').innerHTML=M.map(m=>{
     const d=day(m,ds);
     let inner;
     if(d.closed)inner=`<em>Closed · ${d.closed}</em>`;
     else{
       inner=d.list.map(x=>{const a=pct(x.s,ds),b=pct(x.e,ds);return b>a?`<div class="seg ${x.k}" style="left:${a}%;width:${b-a}%" title="${x.l} ${hm(x.s,MAD)}–${hm(x.e,MAD)} ${BN}"></div>`:''}).join('');
-      const o=d.list.find(x=>x.k==='open');if(m.id==='lse')lseOpen=o;if(m.id==='nyse')nyOpen=o;
     }
     return `<div class="row"><span>${m.name}<small>${m.ex}</small></span><div class="track" data-m="${m.id}">${inner}</div></div>`}).join('');
-  let ov='';
-  if(lseOpen&&nyOpen){const a=Math.max(lseOpen.s,nyOpen.s),b=Math.min(lseOpen.e,nyOpen.e);
-    if(b>a){ov='London + New York overlap '+hm(a,MAD)+'–'+hm(b,MAD)+' ('+dur(b-a)+')';
-      for(const id of['lse','nyse'])document.querySelector(`.track[data-m=${id}]`).insertAdjacentHTML('beforeend',`<div class="seg ov" style="left:${pct(a,ds)}%;width:${pct(b,ds)-pct(a,ds)}%"></div>`)}}
-  $('ovTxt').textContent=ov;
   const tk=[];for(let h=H0;h<=H1;h+=4)tk.push(`<i style="left:${(h-H0)/(H1-H0)*100}%">${String((h%24+24)%24).padStart(2,'0')}:00</i>`);
   $('ticks').innerHTML=tk.join('');
   if(ds===dstr(now,MAD)){const x=pct(now,ds);if(x>0&&x<100){const g=$('grid');g.insertAdjacentHTML('beforeend',`<div class="now" data-t="${hm(now,MAD)}"></div>`);
