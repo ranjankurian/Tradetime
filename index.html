@@ -12,7 +12,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5d6069,#9a9caf);
 --line:light-dark(#e3e4e8,#262838);--panel:light-dark(#f4f5f7,#151726);
---acc:light-dark(#1d2bd8,#7d87ff);--acc2:light-dark(#c9cdf7,#2e3480);--accbg:light-dark(#eef0ff,#1a1d3d);
+--acc:light-dark(#1d2bd8,#7d87ff);--acc2:light-dark(#c9cdf7,#2e3480);--acc3:light-dark(#e4e6fb,#22264f);--accbg:light-dark(#eef0ff,#1a1d3d);
 --off:light-dark(#d6d8de,#2a2c3d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -45,6 +45,7 @@ p{margin:0}
 .seg{position:absolute;top:0;bottom:0;border-radius:6px}
 .seg.open{background:var(--acc)}
 .seg.pre,.seg.post{background:var(--acc2)}
+.seg.night{background:var(--acc3)}
 .track em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:13px;color:var(--mute)}
 .axis{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;margin-top:6px}
 .ticks{position:relative;height:18px;font-size:13px;color:var(--mute)}
@@ -67,6 +68,7 @@ p{margin:0}
 .pill{align-self:flex-start;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--off);color:var(--ink)}
 .pill.open{background:var(--acc);color:#fff}
 .pill.pre,.pill.post{background:var(--acc2);color:var(--ink)}
+.pill.night{background:var(--acc3);color:var(--ink)}
 .cd{font-size:16px;font-weight:500}
 .meta{color:var(--mute);font-size:14px}
 button{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer;font-weight:500}
@@ -126,6 +128,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <div class="key">
       <span><i style="background:var(--acc)"></i>Main session</span>
       <span><i style="background:var(--acc2)"></i>Pre-market, auctions and after hours</span>
+      <span><i style="background:var(--acc3)"></i>Nasdaq overnight (23/5)</span>
     </div>
   </section>
 
@@ -148,7 +151,7 @@ const ZA={Calcutta:'Kolkata',Kiev:'Kyiv',Saigon:'Ho Chi Minh',Katmandu:'Kathmand
 const zname=tz=>{if(tz===HOME)return'Madrid';const n=(tz.split('/').pop()||tz).replace(/_/g,' ');return ZA[n]||n};
 let BN=zname(MAD);
 const M=[
- {id:'nyse',name:'New York',col:'var(--c-ny)',ex:'NYSE',q:{sym:'^IXIC',name:'Nasdaq Composite'},tz:'America/New_York',
+ {id:'nyse',name:'New York',col:'var(--c-ny)',ex:'NYSE',q:{sym:'^IXIC',name:'Nasdaq Composite'},tz:'America/New_York',night:true,
   s:[['pre','04:00','09:30','Pre-market'],['open','09:30','16:00','Core session'],['post','16:00','20:00','After hours']],
   early:e=>[['pre','04:00','09:30','Pre-market'],['open','09:30',e,'Core session'],['post',e,'17:00','After hours']],
   hol:{'2026-12-25':'Christmas','2027-01-01':"New Year's Day",'2027-01-18':'Martin Luther King Jr. Day','2027-02-15':"Washington's Birthday",'2027-03-26':'Good Friday','2027-05-31':'Memorial Day','2027-06-18':'Juneteenth','2027-07-05':'Independence Day','2027-09-06':'Labor Day','2027-11-25':'Thanksgiving','2027-12-24':'Christmas'},
@@ -183,12 +186,15 @@ function day(m,ds){
   if(w===0||w===6)return{closed:'Weekend'};
   if(m.hol[ds])return{closed:m.hol[ds]};
   const e=m.ec[ds];const list=(e&&m.early?m.early(e):m.s).map(([k,a,b,l])=>({k,l,s:zt(ds,a,m.tz),e:zt(ds,b,m.tz)}));
+  // Nasdaq 23/5 trading (since 6 Dec 2026): overnight session 21:00 the evening before to 04:00 ET, Sun night to Fri
+  if(m.night)list.unshift({k:'night',l:'Overnight',s:zt(addDays(ds,-1),'21:00',m.tz),e:zt(ds,'04:00',m.tz)});
   return{list,early:!!e};
 }
 function status(m,now){
   const ld=dstr(now,m.tz);const today=day(m,ld);
   let cur=null;
   if(today.list)cur=today.list.find(x=>x.s<=now&&now<x.e);
+  if(!cur){const t=day(m,addDays(ld,1));if(t.list)cur=t.list.find(x=>x.s<=now&&now<x.e)||null}
   let next=null;
   for(let i=0;i<15&&!next;i++){const d=day(m,addDays(ld,i));if(d.list){const o=d.list.find(x=>x.k==='open');if(o.s>now)next=o}}
   const open=today.list&&today.list.find(x=>x.k==='open');
@@ -225,15 +231,18 @@ function cards(now){
 
 let H0=3,H1=27;
 function pct(t,ds){const base=zt(ds,'00:00',MAD);const h=(t-base)/3600000;return Math.min(100,Math.max(0,(h-H0)/(H1-H0)*100))}
+// a market's sessions on the timeline's date, plus tomorrow's overnight session if it starts before this day ends
+function vday(m,ds){const d=day(m,ds),n=day(m,addDays(ds,1)),end=zt(addDays(ds,1),'00:00',MAD);
+  const x=(n.list||[]).filter(y=>y.k==='night'&&y.s<end);const list=[...(d.list||[]),...x];return list.length?{list,early:d.early}:d}
 function timeline(now){
   const ds=sel||dstr(now,MAD);
-  {const b0=zt(ds,'00:00',MAD);let lo=1e9,hi=-1e9;for(const m of M){const d=day(m,ds);if(d.list)for(const x of d.list){lo=Math.min(lo,(x.s-b0)/36e5);hi=Math.max(hi,(x.e-b0)/36e5)}}
+  {const b0=zt(ds,'00:00',MAD);let lo=1e9,hi=-1e9;for(const m of M){const d=vday(m,ds);if(d.list)for(const x of d.list){lo=Math.min(lo,(x.s-b0)/36e5);hi=Math.max(hi,(x.e-b0)/36e5)}}
    if(ds===dstr(now,MAD)){const n=(now-b0)/36e5;lo=Math.min(lo,n);hi=Math.max(hi,n)}
    if(lo>hi){lo=0;hi=24}H0=Math.floor(lo-.5);H1=Math.ceil(hi+.5);if((H1-H0)%4)H1+=4-(H1-H0)%4}
   document.querySelectorAll('.bn').forEach(x=>x.textContent=BN);
   $('tlDate').textContent=pretty(ds)+(ds===dstr(now,MAD)?' (today)':'');
   $('grid').innerHTML=M.map(m=>{
-    const d=day(m,ds);
+    const d=vday(m,ds);
     let inner;
     if(d.closed)inner=`<em>Closed · ${d.closed}</em>`;
     else{
