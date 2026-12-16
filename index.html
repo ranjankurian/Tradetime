@@ -35,11 +35,11 @@ p{margin:0}
 .seg2 button[aria-pressed=true]{background:var(--acc);color:#fff}
 /* timeline */
 .tl{margin-top:clamp(24px,4vw,40px);background:var(--panel);border-radius:16px;padding:20px clamp(12px,2.5vw,28px) 16px}
-.tlh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);margin-bottom:14px}
+.tlh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);margin-bottom:30px}
 .tlh strong{color:var(--ink);font-weight:600}
 .grid{position:relative}
 .row{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:12px;height:46px}
-.row>span{font-weight:600;font-size:15px}
+.row>span{font-weight:600;font-size:15px;white-space:nowrap;line-height:1.2}
 .row>span small{display:block;font-weight:400;color:var(--mute);font-size:13px;line-height:1.2}
 .track{position:relative;height:28px;border-radius:6px;background:var(--off)}
 .seg{position:absolute;top:0;bottom:0;border-radius:6px}
@@ -50,6 +50,8 @@ p{margin:0}
 .ticks{position:relative;height:18px;font-size:13px;color:var(--mute)}
 .ticks i{position:absolute;transform:translateX(-50%);font-style:normal}
 .ticks i:first-child{transform:none}.ticks i:last-child{transform:translateX(-100%)}
+.ticks.rot{height:44px}
+.ticks.rot i,.ticks.rot i:first-child,.ticks.rot i:last-child{transform:translateX(-100%) rotate(-50deg);transform-origin:100% 50%;top:4px;white-space:nowrap}
 .now{position:absolute;top:-8px;bottom:-4px;width:2px;background:var(--ink);pointer-events:none}
 .now::before{content:attr(data-t);position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;background:var(--ink);color:var(--bg);padding:0 6px;border-radius:4px;white-space:nowrap}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:14px}
@@ -103,7 +105,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .px.up{box-shadow:inset 3px 0 0 var(--up)}.px.dn{box-shadow:inset 3px 0 0 var(--dn)}
 .px .c{white-space:nowrap}
 .px.na .v{font-size:15px;font-weight:500;color:var(--mute)}
-@media(max-width:600px){.row,.axis{grid-template-columns:64px minmax(0,1fr);gap:8px}.mad{text-align:start}.clk{font-size:38px}}
+@media(max-width:600px){.row,.axis{grid-template-columns:74px minmax(0,1fr);gap:8px}.row>span{font-size:14px}.row>span small{font-size:12px}.mad{text-align:start}.clk{font-size:38px}}
 @media(prefers-reduced-motion:no-preference){.seg,.now{transition:left .4s,width .4s}}
 </style>
 </head>
@@ -240,6 +242,7 @@ function timeline(now){
     return `<div class="row"><span>${m.name}<small>${m.ex}</small></span><div class="track" data-m="${m.id}">${inner}</div></div>`}).join('');
   const tk=[];for(let h=H0;h<=H1;h+=4)tk.push(`<i style="left:${(h-H0)/(H1-H0)*100}%">${String((h%24+24)%24).padStart(2,'0')}:00</i>`);
   $('ticks').innerHTML=tk.join('');
+  $('ticks').classList.toggle('rot',$('ticks').offsetWidth/tk.length<52);
   if(ds===dstr(now,MAD)){const x=pct(now,ds);if(x>0&&x<100){const g=$('grid');g.insertAdjacentHTML('beforeend',`<div class="now" data-t="${hm(now,MAD)}"></div>`);
     const tr=g.querySelector('.track');const n=g.querySelector('.now');n.style.left=`calc(${tr.offsetLeft}px + ${x/100}*${tr.offsetWidth}px - 1px)`}}
 }
