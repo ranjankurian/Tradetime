@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>Market clock</title>
-<meta name="claude:search" content="A live trading clock for the London Stock Exchange, New York Stock Exchange and India's NSE/BSE, shown in your own time zone or Madrid time. It shows which markets are open, countdowns to the next open or close, a day timeline, pre-market and after-hours sessions a holiday calendar for this month and next, and live Nifty 50 and Nasdaq Composite prices shown green or red for the day. It accounts for holidays and early closes. Also known as a market hours dashboard or stock exchange world clock.">
+<meta name="claude:search" content="A live trading clock for the London Stock Exchange, New York Stock Exchange and India's NSE/BSE, shown in your own time zone or Madrid time. It shows which markets are open, countdowns to the next open or close, a day timeline, pre-market and after-hours sessions a holiday calendar for this month and next, live Nifty 50 and Nasdaq Composite prices shown green or red for the day, and your Interactive Brokers positions with live prices, day change and P&L. It accounts for holidays and early closes. Also known as a market hours dashboard or stock exchange world clock.">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,7 +12,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5d6069,#9a9caf);
 --line:light-dark(#e3e4e8,#262838);--panel:light-dark(#f4f5f7,#151726);
---acc:light-dark(#1d2bd8,#7d87ff);--acc2:light-dark(#c9cdf7,#2e3480);--accbg:light-dark(#eef0ff,#1a1d3d);
+--acc:light-dark(#1d2bd8,#7d87ff);--acc2:light-dark(#c9cdf7,#2e3480);--acc3:light-dark(#e4e6fb,#22264f);--accbg:light-dark(#eef0ff,#1a1d3d);
 --off:light-dark(#d6d8de,#2a2c3d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -45,6 +45,7 @@ p{margin:0}
 .seg{position:absolute;top:0;bottom:0;border-radius:6px}
 .seg.open{background:var(--acc)}
 .seg.pre,.seg.post{background:var(--acc2)}
+.seg.night{background:var(--acc3)}
 .track em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:13px;color:var(--mute)}
 .axis{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;margin-top:6px}
 .ticks{position:relative;height:18px;font-size:13px;color:var(--mute)}
@@ -67,6 +68,7 @@ p{margin:0}
 .pill{align-self:flex-start;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--off);color:var(--ink)}
 .pill.open{background:var(--acc);color:#fff}
 .pill.pre,.pill.post{background:var(--acc2);color:var(--ink)}
+.pill.night{background:var(--acc3);color:var(--ink)}
 .cd{font-size:16px;font-weight:500}
 .meta{color:var(--mute);font-size:14px}
 button{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer;font-weight:500}
@@ -105,6 +107,30 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .px.up{box-shadow:inset 3px 0 0 var(--up)}.px.dn{box-shadow:inset 3px 0 0 var(--dn)}
 .px .c{white-space:nowrap}
 .px.na .v{font-size:15px;font-weight:500;color:var(--mute)}
+/* IBKR positions */
+.pos{margin-top:clamp(24px,4vw,40px)}
+.pos[hidden]{display:none}
+.posh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;margin-bottom:12px}
+.posh h2{margin:0}
+.posh span{color:var(--mute);font-size:14px}
+.tots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-bottom:14px}
+.tot{background:var(--panel);border-radius:12px;padding:12px 14px}
+.tot small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.tot b{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.tot.up b{color:var(--up)}.tot.dn b{color:var(--dn)}
+.ptw{overflow-x:auto;border:1px solid var(--line);border-radius:16px}
+.pt{width:100%;border-collapse:collapse;font-size:15px;white-space:nowrap}
+.pt th{font-size:13px;font-weight:600;color:var(--mute);text-align:right;padding:10px 14px;border-bottom:1px solid var(--line)}
+.pt td{text-align:right;padding:9px 14px;border-bottom:1px solid var(--line)}
+.pt tr:last-child td{border-bottom:0}
+.pt th:first-child,.pt td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
+.pt td:first-child b{display:block}
+.pt td:first-child small{color:var(--mute);font-size:12px}
+.pt .up{color:var(--up);font-weight:600}.pt .dn{color:var(--dn);font-weight:600}
+.pt .mu{color:var(--mute)}
+.pmsg{color:var(--mute);font-size:15px;padding:14px;background:var(--panel);border-radius:12px}
+.pmsg button{margin-left:8px}
+@media(max-width:600px){.tots{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tot{padding:10px}.tot b{font-size:16px}.tot b small{display:block!important}.pt{font-size:14px}.pt th,.pt td{padding:8px 10px}}
 @media(max-width:600px){.row,.axis{grid-template-columns:74px minmax(0,1fr);gap:8px}.row>span{font-size:14px}.row>span small{font-size:12px}.mad{text-align:start}.clk{font-size:38px}}
 @media(prefers-reduced-motion:no-preference){.seg,.now{transition:left .4s,width .4s}}
 </style>
@@ -126,10 +152,16 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <div class="key">
       <span><i style="background:var(--acc)"></i>Main session</span>
       <span><i style="background:var(--acc2)"></i>Pre-market, auctions and after hours</span>
+      <span><i style="background:var(--acc3)"></i>Nasdaq overnight (23/5)</span>
     </div>
   </section>
 
   <div class="cards" id="cards"></div>
+
+  <section class="pos" id="pos" aria-labelledby="posT" hidden>
+    <div class="posh"><h2 id="posT">My IBKR positions</h2><span id="posU"></span></div>
+    <div id="posB"><p class="pmsg">Loading positions from Interactive Brokers…</p></div>
+  </section>
 </div></header>
 
 <section class="band calb"><div class="wrap">
@@ -148,7 +180,7 @@ const ZA={Calcutta:'Kolkata',Kiev:'Kyiv',Saigon:'Ho Chi Minh',Katmandu:'Kathmand
 const zname=tz=>{if(tz===HOME)return'Madrid';const n=(tz.split('/').pop()||tz).replace(/_/g,' ');return ZA[n]||n};
 let BN=zname(MAD);
 const M=[
- {id:'nyse',name:'New York',col:'var(--c-ny)',ex:'NYSE',q:{sym:'^IXIC',name:'Nasdaq Composite'},tz:'America/New_York',
+ {id:'nyse',name:'New York',col:'var(--c-ny)',ex:'NYSE',q:{sym:'^IXIC',name:'Nasdaq Composite'},tz:'America/New_York',night:true,
   s:[['pre','04:00','09:30','Pre-market'],['open','09:30','16:00','Core session'],['post','16:00','20:00','After hours']],
   early:e=>[['pre','04:00','09:30','Pre-market'],['open','09:30',e,'Core session'],['post',e,'17:00','After hours']],
   hol:{'2026-12-25':'Christmas','2027-01-01':"New Year's Day",'2027-01-18':'Martin Luther King Jr. Day','2027-02-15':"Washington's Birthday",'2027-03-26':'Good Friday','2027-05-31':'Memorial Day','2027-06-18':'Juneteenth','2027-07-05':'Independence Day','2027-09-06':'Labor Day','2027-11-25':'Thanksgiving','2027-12-24':'Christmas'},
@@ -183,12 +215,15 @@ function day(m,ds){
   if(w===0||w===6)return{closed:'Weekend'};
   if(m.hol[ds])return{closed:m.hol[ds]};
   const e=m.ec[ds];const list=(e&&m.early?m.early(e):m.s).map(([k,a,b,l])=>({k,l,s:zt(ds,a,m.tz),e:zt(ds,b,m.tz)}));
+  // Nasdaq 23/5 trading (since 6 Dec 2026): overnight session 21:00 the evening before to 04:00 ET, Sun night to Fri
+  if(m.night)list.unshift({k:'night',l:'Overnight',s:zt(addDays(ds,-1),'21:00',m.tz),e:zt(ds,'04:00',m.tz)});
   return{list,early:!!e};
 }
 function status(m,now){
   const ld=dstr(now,m.tz);const today=day(m,ld);
   let cur=null;
   if(today.list)cur=today.list.find(x=>x.s<=now&&now<x.e);
+  if(!cur){const t=day(m,addDays(ld,1));if(t.list)cur=t.list.find(x=>x.s<=now&&now<x.e)||null}
   let next=null;
   for(let i=0;i<15&&!next;i++){const d=day(m,addDays(ld,i));if(d.list){const o=d.list.find(x=>x.k==='open');if(o.s>now)next=o}}
   const open=today.list&&today.list.find(x=>x.k==='open');
@@ -225,15 +260,18 @@ function cards(now){
 
 let H0=3,H1=27;
 function pct(t,ds){const base=zt(ds,'00:00',MAD);const h=(t-base)/3600000;return Math.min(100,Math.max(0,(h-H0)/(H1-H0)*100))}
+// a market's sessions on the timeline's date, plus tomorrow's overnight session if it starts before this day ends
+function vday(m,ds){const d=day(m,ds),n=day(m,addDays(ds,1)),end=zt(addDays(ds,1),'00:00',MAD);
+  const x=(n.list||[]).filter(y=>y.k==='night'&&y.s<end);const list=[...(d.list||[]),...x];return list.length?{list,early:d.early}:d}
 function timeline(now){
   const ds=sel||dstr(now,MAD);
-  {const b0=zt(ds,'00:00',MAD);let lo=1e9,hi=-1e9;for(const m of M){const d=day(m,ds);if(d.list)for(const x of d.list){lo=Math.min(lo,(x.s-b0)/36e5);hi=Math.max(hi,(x.e-b0)/36e5)}}
+  {const b0=zt(ds,'00:00',MAD);let lo=1e9,hi=-1e9;for(const m of M){const d=vday(m,ds);if(d.list)for(const x of d.list){lo=Math.min(lo,(x.s-b0)/36e5);hi=Math.max(hi,(x.e-b0)/36e5)}}
    if(ds===dstr(now,MAD)){const n=(now-b0)/36e5;lo=Math.min(lo,n);hi=Math.max(hi,n)}
    if(lo>hi){lo=0;hi=24}H0=Math.floor(lo-.5);H1=Math.ceil(hi+.5);if((H1-H0)%4)H1+=4-(H1-H0)%4}
   document.querySelectorAll('.bn').forEach(x=>x.textContent=BN);
   $('tlDate').textContent=pretty(ds)+(ds===dstr(now,MAD)?' (today)':'');
   $('grid').innerHTML=M.map(m=>{
-    const d=day(m,ds);
+    const d=vday(m,ds);
     let inner;
     if(d.closed)inner=`<em>Closed · ${d.closed}</em>`;
     else{
@@ -332,6 +370,89 @@ sw();tick();slow();
 setInterval(tick,1000);
 setInterval(slow,30000);
 loadQ();setInterval(loadQ,60000);
+}
+
+// IBKR positions, via the viewer's Interactive Brokers connector (only inside Claude)
+{
+const SRV=['Ibkr MCP','Interactive Brokers (IBKR)'];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f2=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const f0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+const fq=new Intl.NumberFormat('en-US',{maximumFractionDigits:4});
+const fp=v=>{const a=Math.abs(v);return a>=1000?f0.format(v):a>=1?f2.format(v):a>=0.01?v.toFixed(4):v.toPrecision(2)};
+const money=(v,cur)=>(v<0?'−':'')+(cur==='USD'?'$':'')+f2.format(Math.abs(v))+(cur&&cur!=='USD'?' '+esc(cur):'');
+const sgn=(v,t)=>`<span class="${v>=0?'up':'dn'}">${v>=0?'+':'−'}${t}</span>`;
+let mcp=null,srv=null,pos=null,snap={},stamp=0,unsub=null;
+const sec=$('pos'),body=$('posB'),upd=$('posU');
+function msg(t,btn){body.innerHTML=`<p class="pmsg">${t}${btn?` <button type="button" id="posRetry">${btn}</button>`:''}</p>`;
+  const b=$('posRetry');if(b)b.onclick=()=>{msg('Asking Interactive Brokers…');mcp.callTool(srv,'get_account_positions',null).then(r=>onPos(r.payload,r)).catch(onErr)}}
+function onErr(e){const c=e&&e.code;
+  if(['needs_reauth','server_not_connected','blocked_by_policy','not_in_manifest','selection_required','approval_required'].includes(c)){pos=null;snap={}}
+  if(pos){upd.textContent=`Couldn't refresh, showing ${new Date(stamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;return}
+  if(c==='needs_reauth')msg('Your Interactive Brokers sign-in has expired. Reconnect it in claude.ai Settings → Connectors.');
+  else if(c==='server_not_connected'||c==='selection_required')msg('Interactive Brokers isn\'t connected. Check claude.ai Settings → Connectors.');
+  else if(c==='approval_required')msg('Showing your positions needs your OK.','Allow');
+  else if(c==='not_in_manifest')msg('Interactive Brokers is turned off for this page.');
+  else if(c==='held_export'&&e.message)msg(esc(e.message));
+  else msg('Couldn\'t load positions from Interactive Brokers right now.','Try again');
+}
+function render(){
+  if(!pos)return;
+  const rows=pos.filter(p=>p.position).map(p=>{
+    const s=snap[p.contract_id]||{};const last=isFinite(s.last)?s.last:+p.market_price;
+    const qty=+p.position,val=isFinite(s.last)?qty*last*(p.asset_class==='OPT'?100:1):+p.market_value;
+    const cost=qty*(+p.average_price),pnl=isFinite(s.last)&&p.asset_class!=='OPT'?val-cost:+p.unrealized_pnl;
+    return{p,last,qty,val,pnl,pp:cost?pnl/Math.abs(cost)*100:0,ch:s.ch,cp:s.cp,day:isFinite(s.ch)?qty*s.ch:NaN}
+  }).sort((a,b)=>b.val-a.val);
+  const cur=[...new Set(rows.map(r=>r.p.currency))];const one=cur.length===1?cur[0]:'';
+  const T=k=>rows.reduce((a,r)=>a+(isFinite(r[k])?r[k]:0),0);
+  const tv=T('val'),tp=T('pnl'),td=T('day'),hasDay=rows.some(r=>isFinite(r.day));
+  const prevV=tv-td;
+  const tot=`<div class="tots">
+    <div class="tot"><small>Market value</small><b>${one?money(tv,one):f2.format(tv)}</b></div>
+    <div class="tot ${td>=0?'up':'dn'}"><small>Today</small><b>${hasDay?`${td>=0?'+':'−'}${one?money(Math.abs(td),one):f2.format(Math.abs(td))}${prevV?` <small style="display:inline;color:inherit">(${td>=0?'+':'−'}${Math.abs(td/prevV*100).toFixed(2)}%)</small>`:''}`:'–'}</b></div>
+    <div class="tot ${tp>=0?'up':'dn'}"><small>Unrealized P&amp;L</small><b>${tp>=0?'+':'−'}${one?money(Math.abs(tp),one):f2.format(Math.abs(tp))}</b></div>
+  </div>`;
+  const tr=rows.map(r=>{const d=String(r.p.contract_description||'').trim().split(/\s+/);const sym=d[0]||'?',rest=d.slice(1).join(' ');
+    const kind=r.p.asset_class==='WAR'?'Warrant':r.p.asset_class==='OPT'?'Option':'';
+    return`<tr><td><b>${esc(sym)}</b>${rest||kind?`<small>${esc([kind,rest].filter(Boolean).join(' · '))}</small>`:''}</td>
+      <td>${fp(r.last)}</td>
+      <td>${isFinite(r.cp)?sgn(r.cp,Math.abs(r.cp).toFixed(2)+'%'):'<span class="mu">–</span>'}</td>
+      <td>${isFinite(r.day)?sgn(r.day,f2.format(Math.abs(r.day))):'<span class="mu">–</span>'}</td>
+      <td>${fq.format(r.qty)}</td>
+      <td>${f2.format(r.val)}</td>
+      <td>${sgn(r.pnl,f2.format(Math.abs(r.pnl)))} <span class="${r.pnl>=0?'up':'dn'}" style="font-weight:500">(${r.pp>=0?'+':'−'}${Math.abs(r.pp).toFixed(1)}%)</span></td></tr>`}).join('');
+  body.innerHTML=rows.length?tot+`<div class="ptw"><table class="pt"><thead><tr><th scope="col">Symbol</th><th scope="col">Last</th><th scope="col">Day %</th><th scope="col">Day ${one==='USD'?'$':''}</th><th scope="col">Qty</th><th scope="col">Value</th><th scope="col">Unrealized P&amp;L</th></tr></thead><tbody>${tr}</tbody></table></div>`
+    :'<p class="pmsg">No open positions.</p>';
+  upd.textContent=`${cur.length>1?'Mixed currencies · ':''}Updated ${new Date(stamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · refreshes every minute`;
+}
+async function loadSnap(){
+  const ids=pos.filter(p=>p.position&&p.contract_id).map(p=>p.contract_id+'@SMART');
+  const next={};
+  for(let i=0;i<ids.length;i+=50){
+    try{const r=await mcp.callTool(srv,'get_price_snapshot',{contract_id_exs:ids.slice(i,i+50),market_data_names:['last','change']});
+      const j=r.payload||{};for(const k in j){const v=j[k];if(!v)continue;const id=parseInt(k);
+        const last=v.last&&v.last.price!=null?+v.last.price:NaN,ch=v.change?+v.change.change:NaN,cp=v.change?+v.change.change_pct:NaN;
+        next[id]={last,ch,cp}}}catch(e){}
+  }
+  snap=next;render();
+}
+function onPos(j,r){
+  const list=j&&Array.isArray(j.positions)?j.positions:null;if(!list)return msg('Interactive Brokers sent something unexpected.','Try again');
+  pos=list;stamp=r&&r.cache?r.cache.storedAt:Date.now();render();loadSnap();
+}
+(async()=>{
+  if(!window.claude||typeof window.claude.use!=='function')return;
+  try{mcp=await window.claude.use('mcp')}catch(e){mcp=null}
+  if(!mcp)return;
+  sec.hidden=false;
+  try{const l=await mcp.listTools();const ok=l.servers.filter(x=>SRV.includes(x.server));
+    srv=(ok.find(x=>x.authStatus==='connected')||ok.find(x=>x.authStatus!=='needs_reauth')||ok[0]||{}).server||SRV[0];
+  }catch(e){if(e&&e.code==='held_export'){return onErr(e)}srv=SRV[0]}
+  unsub=mcp.watchTool(srv,'get_account_positions',null,ev=>{
+    if(ev.type==='data')onPos(ev.result.payload,ev.result);else onErr(ev.error)},{refetchInterval:60000});
+})();
 }
 </script>
 </body>
