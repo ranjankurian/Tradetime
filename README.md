@@ -4,11 +4,18 @@ A live trading clock for the London Stock Exchange, NYSE and India (NSE/BSE), sh
 
 Single static page: open `index.html` in a browser, or host it on any static host such as Netlify.
 
-## Sign-in on Netlify
+## Your IBKR positions
 
-The Netlify site asks for a user ID and password (the browser's own sign-in window) before it shows anything, via `netlify/edge-functions/login.js`. Set two environment variables in Netlify under **Site configuration → Environment variables**, then redeploy:
+The clock, index prices and holiday calendar are public. The **My IBKR positions** section asks for a user ID and password first.
 
-- `TRADETIME_USER`
-- `TRADETIME_PASSWORD`
+- Inside Claude, the page reads positions through your Interactive Brokers connector. That copy is private to you, so it needs no extra sign-in.
+- On Netlify, `netlify/functions/positions.mjs` checks the user ID and password, reads your holdings from an IBKR Flex Query, and adds live prices and day change from Yahoo Finance. Holdings update when IBKR generates a new statement, which is usually once a day.
 
-Until both are set the site stays locked. The copy inside Claude is private to its owner and needs no extra sign-in.
+Set these in Netlify under **Site configuration → Environment variables**, then redeploy:
+
+| Variable | What it is |
+| --- | --- |
+| `TRADETIME_USER` | The user ID for the positions sign-in |
+| `TRADETIME_PASSWORD` | The password for the positions sign-in |
+| `IBKR_FLEX_TOKEN` | Flex Web Service token (IBKR Client Portal → Performance & Reports → Flex Queries → Flex Web Service Configuration) |
+| `IBKR_FLEX_QUERY_ID` | ID of an Activity Flex Query that includes the **Open Positions** section |

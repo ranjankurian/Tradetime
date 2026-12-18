@@ -130,6 +130,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .pt .mu{color:var(--mute)}
 .pmsg{color:var(--mute);font-size:15px;padding:14px;background:var(--panel);border-radius:12px}
 .pmsg button{margin-left:8px}
+.pin{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px;padding:16px;background:var(--panel);border-radius:12px}
+.pin>p{width:100%;padding:0;background:none}
+.pin label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute);flex:1 1 180px}
+.pin input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px}
+.pin input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.posh #posOut{min-height:36px;padding:4px 12px;font-size:14px}
 @media(max-width:600px){.tots{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tot{padding:10px}.tot b{font-size:16px}.tot b small{display:block!important}.pt{font-size:14px}.pt th,.pt td{padding:8px 10px}}
 @media(max-width:600px){.row,.axis{grid-template-columns:74px minmax(0,1fr);gap:8px}.row>span{font-size:14px}.row>span small{font-size:12px}.mad{text-align:start}.clk{font-size:38px}}
 @media(prefers-reduced-motion:no-preference){.seg,.now{transition:left .4s,width .4s}}
@@ -401,7 +407,7 @@ function render(){
   if(!pos)return;
   const rows=pos.filter(p=>p.position).map(p=>{
     const s=snap[p.contract_id]||{};const last=isFinite(s.last)?s.last:+p.market_price;
-    const qty=+p.position,val=isFinite(s.last)?qty*last*(p.asset_class==='OPT'?100:1):+p.market_value;
+    const qty=+p.position,val=isFinite(s.last)?qty*last*(+p.multiplier||(p.asset_class==='OPT'?100:1)):+p.market_value;
     const cost=qty*(+p.average_price),pnl=isFinite(s.last)&&p.asset_class!=='OPT'?val-cost:+p.unrealized_pnl;
     return{p,last,qty,val,pnl,pp:cost?pnl/Math.abs(cost)*100:0,ch:s.ch,cp:s.cp,day:isFinite(s.ch)?qty*s.ch:NaN}
   }).sort((a,b)=>b.val-a.val);
@@ -442,8 +448,34 @@ function onPos(j,r){
   const list=j&&Array.isArray(j.positions)?j.positions:null;if(!list)return msg('Interactive Brokers sent something unexpected.','Try again');
   pos=list;stamp=r&&r.cache?r.cache.storedAt:Date.now();render();loadSnap();
 }
+// On the Netlify site: the same section, from netlify/functions/positions.mjs, behind a user ID and password
+let cred=null,timer=0;try{cred=sessionStorage.getItem('tt-cred')}catch(e){}
+function signForm(note){
+  upd.textContent='';
+  body.innerHTML=`<form class="pin" id="pin"><p class="pmsg" style="margin:0 0 10px">${note||'Sign in to see your positions.'}</p>
+    <label>User ID<input name="u" autocomplete="username" required></label>
+    <label>Password<input name="p" type="password" autocomplete="current-password" required></label>
+    <button type="submit">Sign in</button></form>`;
+  $('pin').onsubmit=e=>{e.preventDefault();const f=e.target;const c=btoa(unescape(encodeURIComponent(f.u.value+':'+f.p.value)));netLoad(c,true)};
+}
+async function netLoad(c,first){
+  clearTimeout(timer);
+  if(first)body.innerHTML='<p class="pmsg">Signing in…</p>';
+  let r,j={};
+  try{r=await fetch('/.netlify/functions/positions',{headers:{Authorization:'Basic '+c},cache:'no-store'});j=await r.json().catch(()=>({}))}
+  catch(e){if(pos){upd.textContent='Couldn\'t refresh, showing '+new Date(stamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}else msg('Couldn\'t reach the positions service.');timer=setTimeout(()=>netLoad(c),60000);return}
+  if(r.status===401){cred=null;try{sessionStorage.removeItem('tt-cred')}catch(e){};pos=null;return signForm(first?'Wrong user ID or password.':'Please sign in again.')}
+  if(!r.ok){if(!pos)msg(j.error==='not_configured'?'Positions aren\'t set up on this site yet.':'Couldn\'t load positions from Interactive Brokers: '+esc(j.message||r.status));timer=setTimeout(()=>netLoad(c),120000);return}
+  cred=c;try{sessionStorage.setItem('tt-cred',c)}catch(e){}
+  pos=j.positions||[];snap=j.snap||{};stamp=Date.now();render();
+  if(j.asOf)upd.textContent+=' · holdings as of IBKR statement';
+  if(!$('posOut')){const b=document.createElement('button');b.type='button';b.id='posOut';b.textContent='Sign out';b.style.marginLeft='12px';b.onclick=()=>{clearTimeout(timer);cred=null;pos=null;try{sessionStorage.removeItem('tt-cred')}catch(e){};$('posOut').remove();signForm('Signed out.')};upd.after(b)}
+  timer=setTimeout(()=>netLoad(c),60000);
+}
+function netMode(){sec.hidden=false;if(cred)netLoad(cred,true);else signForm()}
+
 (async()=>{
-  if(!window.claude||typeof window.claude.use!=='function')return;
+  if(!window.claude||typeof window.claude.use!=='function')return netMode();
   try{mcp=await window.claude.use('mcp')}catch(e){mcp=null}
   if(!mcp)return;
   sec.hidden=false;
